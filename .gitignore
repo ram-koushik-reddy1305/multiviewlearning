@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+*.pt
+*.pth
+*.npz
+*.nc
+*.tif
+*.log
+*.tar.gz
+*.zip
+.DS_Store

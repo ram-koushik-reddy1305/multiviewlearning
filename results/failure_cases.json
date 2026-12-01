@@ -1,0 +1,74 @@
+[
+  {
+    "id": "EMIT_L2B_CH4PLM_002_20230724T091919_001540",
+    "scene_ts": "20230724T091919",
+    "category": "FP: Bright Surface Confuser",
+    "is_pos": 0,
+    "patch_plume_pixels": 0,
+    "valid_pixels": 9216,
+    "local_snr": 0.0,
+    "dice_best": 0.0,
+    "fp_pixels": 130,
+    "explanation": "False alarm (130 px) over bright terrain/roof (valid RGB p90=6.39\u03c3) mimicking SWIR absorption."
+  },
+  {
+    "id": "EMIT_L2B_CH4PLM_002_20230806T052141_001087",
+    "scene_ts": "20230806T052141",
+    "category": "FP: Matched-Filter Clutter",
+    "is_pos": 0,
+    "patch_plume_pixels": 0,
+    "valid_pixels": 5917,
+    "local_snr": 0.0,
+    "dice_best": 0.0,
+    "fp_pixels": 783,
+    "explanation": "Coherent matched-filter artifact (783 px) in CH4ENH passes un-gated fusion without terrain suppression."
+  },
+  {
+    "id": "EMIT_L2B_CH4PLM_002_20240109T131446_002419",
+    "scene_ts": "20240109T131446",
+    "category": "FN: Very Small Plume (<30px)",
+    "is_pos": 1,
+    "patch_plume_pixels": 19,
+    "valid_pixels": 3894,
+    "local_snr": 0.369,
+    "dice_best": 0.0,
+    "fp_pixels": 0,
+    "explanation": "Tiny 19-px plume inside 96\u00d796 tile (local SNR=0.37) is under-segmented (Dice=0.00)."
+  },
+  {
+    "id": "EMIT_L2B_CH4PLM_002_20230215T063626_000642",
+    "scene_ts": "20230215T063626",
+    "category": "FN: Low-SNR Diffuse Plume",
+    "is_pos": 1,
+    "patch_plume_pixels": 106,
+    "valid_pixels": 7579,
+    "local_snr": 0.504,
+    "dice_best": 0.0,
+    "fp_pixels": 0,
+    "explanation": "Diffuse plume (106 px in tile, local SNR=0.50) blends into soil background (Dice=0.00)."
+  },
+  {
+    "id": "EMIT_L2B_CH4PLM_002_20230321T133812_000754",
+    "scene_ts": "20230321T133812",
+    "category": "FN: Cirrus / Haze Attenuation",
+    "is_pos": 1,
+    "patch_plume_pixels": 66,
+    "valid_pixels": 9216,
+    "local_snr": 1.296,
+    "dice_best": 0.0,
+    "fp_pixels": 0,
+    "explanation": "Thin cirrus/haze (100% valid QA px) attenuates SWIR signal (66 px plume, Dice=0.00)."
+  },
+  {
+    "id": "EMIT_L2B_CH4PLM_002_20230825T170557_001108",
+    "scene_ts": "20230825T170557",
+    "category": "FN: Swath-Edge Truncation",
+    "is_pos": 1,
+    "patch_plume_pixels": 7,
+    "valid_pixels": 923,
+    "local_snr": 0.33,
+    "dice_best": 0.0,
+    "fp_pixels": 0,
+    "explanation": "Plume (7 px of 923 valid px, 10% coverage) truncated at swath edge (Dice=0.00)."
+  }
+]
