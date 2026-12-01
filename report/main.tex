@@ -1,15 +1,21 @@
 \documentclass[conference]{IEEEtran}
-\usepackage{cite,amsmath,amssymb,graphicx,booktabs}
+\usepackage{cite,amsmath,amssymb,graphicx,booktabs,dblfloatfix,microtype,placeins,float}
+% Improve line breaking and reduce awkward spacing in narrow IEEE columns.
+\emergencystretch=2em
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+
 \begin{document}
 \title{Physics-Guided Tri-View Learning for Spaceborne Methane Plume Segmentation on NASA EMIT: Stage 1 Benchmark and Failure Diagnostics}
-\author{\IEEEauthorblockN{Palugulla Ram Koushik Reddy\\BT2024241}
-\IEEEauthorblockA{International Institute of\\Information Technology Bangalore}
-\and
-\IEEEauthorblockN{Parth Avinash Jade\\BT2024034}
-\IEEEauthorblockA{International Institute of\\Information Technology Bangalore}
-\and
-\IEEEauthorblockN{Vadiyala Sohan Reddy\\BT2024112}
-\IEEEauthorblockA{International Institute of\\Information Technology Bangalore}}
+\author{
+\IEEEauthorblockN{
+\begin{tabular}{ccc}
+Palugulla Ram Koushik Reddy & Parth Avinash Jade & Vadiyala Sohan Reddy \\
+BT2024241 & BT2024034 & BT2024112
+\end{tabular}}
+\IEEEauthorblockA{International Institute of Information Technology\\Bangalore}
+}
 \maketitle
 
 \begin{abstract}
@@ -46,7 +52,7 @@ Repeated EMIT overpasses frequently re-image active oil and gas basins (e.g., Pe
 
 Patch-level hygiene auditing over actual valid swath pixels ($(y>0)\wedge M$) revealed that 4/430 test (11/430 val) positive crops contain zero valid plume pixels due to swath-edge truncation. Rather than discarding difficult edge tiles, all 430 positive crops are retained in overall split metrics and excluded only from positive plume-area slices: Small ($<100$\,px, $n=53$), Very Small ($<30$\,px, $n=7$), and Large ($\ge 100$\,px, $n=373$).
 
-\begin{table}[t]
+\begin{table}[!t]
 \centering
 \caption{Leak-Free Spatial-Cluster Dataset Partition \& Hygiene Audit}
 \label{tab:splits}
@@ -66,9 +72,9 @@ TEST & 860 (430/430) & 315 & 425 & 2108 & 18.3\% & 4 \\
 \subsection{Agnostic $K$-View Architecture and Training Protocol}
 \texttt{AgnosticKViewSegmenter} accepts any list of input channel counts $[C_1,\dots,C_K]$ with zero domain hardcoding. Each view $k$ passes through a dedicated stem convolution into a shared feature width before entering either a 4-scale Res-UNet (\texttt{cnn}) or a 4-stage spatial-reduction Hierarchical Vision Transformer (\texttt{transformer}, Mix-ViT \cite{segformer}). We evaluate three fusion regimes: (i) single-view ($K=1$); (ii) \emph{early fusion}, concatenating projected view stems at full resolution; and (iii) \emph{multi-scale late fusion}, running independent per-view encoders and fusing multi-scale feature pyramids $\{\mathbf{F}_k^{(s)}\}_{k=1}^K$ via $1\times 1$ projection convolutions prior to a shared U-Net decoder.
 
-All models train for 30 epochs (batch size 32, AdamW, $\text{lr}=3\times 10^{-4}$ with cosine decay, BF16 mixed precision) under a swath-masked composite objective:
+All models train for 30 epochs (batch size 64, AdamW, $\text{lr}=1\times 10^{-3}$, weight decay $10^{-4}$, cosine decay to $\eta_{\min}=1\times 10^{-5}$, BF16 mixed precision) under a swath-masked composite objective:
 \begin{equation}
-\mathcal{L}(\hat{p}, y, M) = \mathcal{L}_{\text{BCE}}(\hat{p}, y; M) + 1 - \frac{2\sum M\hat{p}y + \epsilon}{\sum M\hat{p} + \sum My + \epsilon},
+\mathcal{L}(\hat{p}, y, M) = 0.5\,\mathcal{L}_{\text{BCE}}(\hat{p}, y; M) + 0.5\left(1 - \frac{2\sum M\hat{p}y + 1}{\sum M\hat{p} + \sum My + 1}\right),
 \end{equation}
 where $M \in \{0,1\}^{H\times W}$ masks invalid off-swath padding. Decision thresholds are calibrated on validation Dice over $[0.25, 0.75]$ and frozen prior to test evaluation. Hard-negative FPR is defined as the fraction of negative test tiles with $\ge 5$ false-positive pixels.
 
@@ -78,11 +84,12 @@ Table~\ref{tab:ablation} and Fig.~\ref{fig:summary} benchmark classical matched-
 
 Among neural models, raw optical (\texttt{v1\_rgb}: 0.2911) and 24-band SWIR (\texttt{v2\_swir}: 0.3198) fail alone because background mineral variability overwhelms weak $\text{CH}_4$ absorption. Conversely, single-view physics (\texttt{v3\_phys\_ch4}) jumps to 0.7476 Dice, and adding V003 \texttt{DiffMF} (\texttt{v3\_phys\_full}) boosts Dice to 0.7640 while cutting FPR by 35\% relative (14.0\% $\rightarrow$ 9.1\%) and raising small-plume ($<100$\,px) Dice from 0.3616 to 0.4350. Pairwise \texttt{mv\_swir\_phys} achieves the highest CNN Dice (0.7730), precision (0.7751), and AUPRC (0.8469), whereas un-gated tri-view \texttt{mv\_late} reduces small-plume Dice from 0.4350 to 0.4002.
 
-\begin{table*}[t]
+\begin{table*}[!t]
 \centering
 \caption{Non-ML Threshold Baselines \& Controlled 9-Way View Ablation on Held-Out Spatial Test Split (CNN Res-UNet)}
 \label{tab:ablation}
 \scriptsize
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccccccc}
 \toprule
 Model / Rule & Th & Dice & IoU & Prec & Rec & AUPRC & Neg FPR & Cirrus & $<$100px ($n$=53) \\
@@ -100,12 +107,13 @@ Model / Rule & Th & Dice & IoU & Prec & Rec & AUPRC & Neg FPR & Cirrus & $<$100p
 \texttt{mv\_early} & 0.35 & 0.7525 & 0.6033 & 0.7602 & 0.7450 & 0.8269 & 9.1\% & 0.7085 & 0.4383 \\
 \texttt{mv\_late} & 0.35 & 0.7669 & 0.6220 & 0.7623 & 0.7717 & 0.8382 & 7.4\% & 0.7341 & 0.4002 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table*}
 
-\begin{figure*}[t]
+\begin{figure*}[!t]
 \centering
-\includegraphics[width=0.94\textwidth]{figures/6_ablation_summary_chart.png}
+\includegraphics[width=\textwidth]{6_ablation_summary_chart.png}
 \caption{(A) Held-out spatial test pixel Dice across non-ML threshold baselines and all 9 ML configurations. (B) Precision--Recall tradeoff with iso-Dice contours.}
 \label{fig:summary}
 \end{figure*}
@@ -113,7 +121,7 @@ Model / Rule & Th & Dice & IoU & Prec & Rec & AUPRC & Neg FPR & Cirrus & $<$100p
 \subsection{Cross-Backbone Generalization: CNN vs.\ Mix-ViT}
 Table~\ref{tab:backbone} compares CNN (Res-UNet) against Hierarchical Mix-ViT across four configurations. On single-view physics (\texttt{v3\_phys\_full}), Mix-ViT's self-attention captures long-range plume dispersion tails, outperforming CNN on overall Dice (0.7757 vs.\ 0.7640), cirrus Dice (0.7485 vs.\ 0.7228), and small-plume Dice (0.4837 vs.\ 0.4350), though at a higher Hard-Neg FPR (15.8\% vs.\ 9.1\%). However, under un-gated multi-view fusion (\texttt{mv\_swir\_phys} and \texttt{mv\_late}), Mix-ViT drops from 0.7757 to 0.7473 Dice because un-gated cross-view token mixing disrupts spatial attention over weak plumes.
 
-\begin{table}[t]
+\begin{table}[!t]
 \centering
 \caption{Cross-Backbone Generalization: CNN vs.\ Mix-ViT (Seed 42)}
 \label{tab:backbone}
@@ -138,9 +146,9 @@ Config & Backbone & Dice & Prec & Rec & FPR & Cirrus & $<$100px \\
 \subsection{Multi-Seed Stability and Skewness Verification}
 To ensure findings are not artifacts of a single initialization or split skew, we trained key configurations across three random seeds (42, 123, 999) (Table~\ref{tab:multiseed}). Although Seed 42 showed a 7.4\% FPR for \texttt{mv\_late}, 3-seed evaluation proves that un-gated \texttt{mv\_late} (0.7699 $\pm$ 0.0028 Dice, 9.7\% $\pm$ 2.1\% FPR) does \emph{not} outperform single-view \texttt{v3\_phys\_full} (0.7700 $\pm$ 0.0061 Dice, 9.2\% $\pm$ 1.2\% FPR). Pairwise \texttt{mv\_swir\_phys} achieves the strongest CNN mean Dice (0.7725 $\pm$ 0.0007) with $8\times$ lower run-to-run variance ($\pm$0.0007), while Mix-ViT leads overall Dice across every seed (0.7768 $\pm$ 0.0018). Fig.~\ref{fig:curves} confirms smooth 30-epoch convergence (validation curves are evaluated at fixed $\text{th}=0.50$ prior to threshold tuning and reflect val's higher count of 0-plume crops).
 
-We further audited test metrics against plume-size and cluster-density skew (Table~\ref{tab:skew}). Per-patch median Dice (0.7755--0.7789) exceeds micro Dice, removing the top 5\% largest plumes shifts Dice by only $\sim$0.032 without altering model rankings, and isolated single-plume scenes ($n$=242) outperform dense multi-plume scenes ($n$=44)—verifying zero skew inflation.
+We further audited test metrics against plume-size and cluster-density skew (Table~\ref{tab:skew}). Per-patch median Dice (0.7755--0.7789) exceeds micro Dice, removing the top 5\% largest plumes shifts Dice by only $\sim$0.032 without altering model rankings, and isolated single-plume scenes ($n$=242) outperform dense multi-plume scenes ($n$=44)---verifying zero skew inflation.
 
-\begin{table}[t]
+\begin{table}[H]
 \centering
 \caption{3-Seed Stability (Mean $\pm$ SD, Seeds 42, 123, 999)}
 \label{tab:multiseed}
@@ -158,7 +166,7 @@ Config & Backbone & Test Dice & Neg FPR & $<$100px \\
 \end{tabular}
 \end{table}
 
-\begin{table}[t]
+\begin{table}[H]
 \centering
 \caption{Skewness \& Dominance Stress Audit on Test Split}
 \label{tab:skew}
@@ -176,9 +184,9 @@ v3\_phys\_full ViT & 0.7757 & 0.7417 & 0.7789 & 0.7895 & 0.7756 & 0.7115 \\
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[H]
 \centering
-\includegraphics[width=\columnwidth]{figures/4_training_curves.png}
+\includegraphics[width=\columnwidth]{4_training_curves.png}
 \caption{30-epoch training loss convergence and fixed-threshold (0.50) validation Dice progression across top configurations.}
 \label{fig:curves}
 \end{figure}
@@ -186,17 +194,17 @@ v3\_phys\_full ViT & 0.7757 & 0.7417 & 0.7789 & 0.7895 & 0.7756 & 0.7115 \\
 \section{Stress Tests, Qualitative Tradeoffs, and Failure Diagnostics}
 Table~\ref{tab:stress} evaluates zero-shot robustness without retraining. Dropping \texttt{view\_physics} collapses both \texttt{mv\_early} (0.0117) and \texttt{mv\_late} (0.0052), confirming over-reliance on the physics anchor. Under $\sigma=1.5$ optical noise, \texttt{mv\_late} isolates channel corruption far better than \texttt{mv\_early} (6.0\% vs.\ 37.7\% FPR).
 
-Figs.~\ref{fig:fp}--\ref{fig:haze} illustrate the exact qualitative tradeoff of un-gated fusion: multi-view context vetoes bright terrain false positives (Fig.~\ref{fig:fp}}) and recovers cirrus-attenuated plumes (Fig.~\ref{fig:haze}), yet dilutes compact $<100$\,px plumes where optical channels lack plume signal (Fig.~\ref{fig:small}). Systematic test inspection (Fig.~\ref{fig:fail}) isolates six recurring failure categories:
-\begin{itemize}
-\item \textbf{FP: Bright Surface Confuser} (\texttt{EMIT\_L2B\_CH4PLM\_002\_20230724T091919\_001540}): False alarm (130 px) over bright terrain/roof (valid RGB p90=6.39$\sigma$) mimicking SWIR absorption.
-\item \textbf{FP: Matched-Filter Clutter} (\texttt{EMIT\_L2B\_CH4PLM\_002\_20230806T052141\_001087}): Coherent matched-filter artifact (783 px) in CH4ENH passes un-gated fusion without terrain suppression.
-\item \textbf{FN: Very Small Plume ($<$30px)} (\texttt{EMIT\_L2B\_CH4PLM\_002\_20240109T131446\_002419}): Tiny 19-px plume inside 96$\times$96 tile (local SNR=0.37) is under-segmented (Dice=0.00).
-\item \textbf{FN: Low-SNR Diffuse Plume} (\texttt{EMIT\_L2B\_CH4PLM\_002\_20230215T063626\_000642}): Diffuse plume (106 px in tile, local SNR=0.50) blends into soil background (Dice=0.00).
-\item \textbf{FN: Cirrus / Haze Attenuation} (\texttt{EMIT\_L2B\_CH4PLM\_002\_20230321T133812\_000754}): Thin cirrus/haze (100\% valid QA px) attenuates SWIR signal (66 px plume, Dice=0.00).
-\item \textbf{FN: Swath-Edge Truncation} (\texttt{EMIT\_L2B\_CH4PLM\_002\_20230825T170557\_001108}): Plume (7 px of 923 valid px, 10\% coverage) truncated at swath edge (Dice=0.00).
+Figs.~\ref{fig:fp}--\ref{fig:haze} illustrate the exact qualitative tradeoff of un-gated fusion: multi-view context vetoes bright terrain false positives (Fig.~\ref{fig:fp}) and recovers cirrus-attenuated plumes (Fig.~\ref{fig:haze}), yet dilutes compact $<100$\,px plumes where optical channels lack plume signal (Fig.~\ref{fig:small}). Systematic test inspection (Fig.~\ref{fig:fail}) isolates six recurring failure categories (all scene IDs share the NASA prefix \texttt{EMIT\_\allowbreak L2B\_\allowbreak CH4PLM\_\allowbreak 002\_}):
+\begin{itemize}\raggedright
+\item \textbf{FP: Bright Surface Confuser} (\texttt{20230724T091919\_001540}): False alarm (130 px) over bright terrain/roof (valid RGB p90=6.39$\sigma$) mimicking SWIR absorption.
+\item \textbf{FP: Matched-Filter Clutter} (\texttt{20230806T052141\_001087}): Coherent matched-filter artifact (783 px) in CH4ENH passes un-gated fusion without terrain suppression.
+\item \textbf{FN: Very Small Plume ($<$30px)} (\texttt{20240109T131446\_002419}): Tiny 19-px plume inside 96$\times$96 tile (local SNR=0.37) is under-segmented (Dice=0.00).
+\item \textbf{FN: Low-SNR Diffuse Plume} (\texttt{20230215T063626\_000642}): Diffuse plume (106 px in tile, local SNR=0.50) blends into soil background (Dice=0.00).
+\item \textbf{FN: Cirrus / Haze Attenuation} (\texttt{20230321T133812\_000754}): Thin cirrus/haze (100\% valid QA px) attenuates SWIR signal (66 px plume, Dice=0.00).
+\item \textbf{FN: Swath-Edge Truncation} (\texttt{20230825T170557\_001108}): Plume (7 px of 923 valid px, 10\% coverage) truncated at swath edge (Dice=0.00).
 \end{itemize}
 
-\begin{table}[t]
+\begin{table}[H]
 \centering
 \caption{Zero-Shot Missing-View \& Sensor Noise Stress Test}
 \label{tab:stress}
@@ -222,34 +230,35 @@ Model & Test Condition & Dice & Neg FPR & $<$100px \\
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[H]
 \centering
-\includegraphics[width=\columnwidth]{figures/1_fp_suppression.png}
+\includegraphics[width=\columnwidth]{1_fp_suppression.png}
 \caption{Hard-negative false-positive suppression: tri-view \texttt{mv\_late} vetoes bright surface confusers triggered in single-view \texttt{v3\_phys\_full}.}
 \label{fig:fp}
 \end{figure}
 
-\begin{figure}[t]
+\begin{figure}[H]
 \centering
-\includegraphics[width=\columnwidth]{figures/2_small_plume_dilution.png}
+\includegraphics[width=\columnwidth]{2_small_plume_dilution.png}
 \caption{Small-plume ($<$100\,px) dilution in un-gated late fusion (\texttt{mv\_late} vs.\ \texttt{v3\_phys\_full}), motivating spatial reliability gating in Stage 2.}
 \label{fig:small}
 \end{figure}
 
-\begin{figure}[t]
+\begin{figure}[H]
 \centering
-\includegraphics[width=\columnwidth]{figures/3_cirrus_haze_robustness.png}
+\includegraphics[width=\columnwidth]{3_cirrus_haze_robustness.png}
 \caption{Cirrus/haze plume recovery: multi-view spectral context restores plume extent under thin atmospheric attenuation.}
 \label{fig:haze}
 \end{figure}
 
-\begin{figure*}[t]
+\begin{figure*}[!t]
 \centering
-\includegraphics[height=0.68\textheight,keepaspectratio]{figures/5_failure_analysis.png}
+\includegraphics[width=0.96\textwidth,height=0.60\textheight,keepaspectratio]{5_failure_analysis.png}
 \caption{Six-case systematic failure diagnostics on the held-out spatial test split covering surface confusers, matched-filter clutter, sub-30\,px plumes, low-SNR tails, cirrus attenuation, and swath-edge truncation.}
 \label{fig:fail}
 \end{figure*}
 
+\FloatBarrier
 \section{Limitations and Stage 2 Blueprint}
 Greedy largest-first cluster assignment placed denser multi-scene basins into train (mean 2.23 plumes/scene, max 34) than test (mean 1.37, max 10). Stage 2 will address all Stage 1 bottlenecks through three concrete upgrades on the full $\sim$12.4k patch archive:
 \begin{enumerate}
